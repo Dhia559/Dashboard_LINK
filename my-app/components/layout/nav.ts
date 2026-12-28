@@ -10,14 +10,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type PendingKey = "friendships" | "requests";
-
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Shows the number of pending records next to the label. */
-  pending?: PendingKey;
 }
 
 export interface NavGroup {
@@ -31,7 +27,7 @@ export const NAV: NavGroup[] = [
     label: "Community",
     items: [
       { href: "/users", label: "Users", icon: Users },
-      { href: "/friendships", label: "Friendships", icon: Handshake, pending: "friendships" },
+      { href: "/friendships", label: "Friendships", icon: Handshake },
     ],
   },
   {
@@ -44,7 +40,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Engagement",
     items: [
-      { href: "/requests", label: "Event requests", icon: Inbox, pending: "requests" },
+      { href: "/requests", label: "Event requests", icon: Inbox },
       { href: "/participations", label: "Participations", icon: Ticket },
     ],
   },

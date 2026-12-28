@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { getProfile, useAuth } from "@/lib/client";
+import { useAuth } from "@/lib/client";
 import { adminInitials, LogoutDialog } from "./account";
 import { navItemFor } from "./nav";
 import { SidebarContent } from "./Sidebar";
@@ -46,8 +46,7 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const { token } = useAuth();
-  const profile = token ? getProfile() : { name: "LINK user", email: "" };
+  const profile = useAuth();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

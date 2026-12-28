@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/states";
 import { UserCell } from "@/components/shared/user-avatar";
 import { Input } from "@/components/ui/input";
-import { useFetch, useFetchMany } from "@/lib/client";
+import { useFetchMany } from "@/lib/client";
 import { fullName } from "@/lib/format";
 import type { ApiUserResponse, Gender, User } from "@/lib/types";
 
@@ -33,11 +33,7 @@ function toUser(raw: ApiUserResponse, index: number): User {
 export function UsersView() {
   const [name, setName] = useState("");
   const query = name.trim();
-  const me = useFetch<ApiUserResponse>("/api/users/me");
-  const paths = [
-    "/api/users/me",
-    ...(query ? [`/api/users?name=${encodeURIComponent(query)}`] : PREFIXES.map((p) => `/api/users?name=${p}`)),
-  ];
+  const paths = query ? [`/api/users?name=${encodeURIComponent(query)}`] : PREFIXES.map((p) => `/api/users?name=${p}`);
   const result = useFetchMany<ApiUserResponse>(paths);
 
   const byUuid = new Map<string, ApiUserResponse>();
@@ -52,7 +48,7 @@ export function UsersView() {
 
   return (
     <>
-      <PageHeader title="Users" description={me.data ? `Signed in as ${me.data.full_name}.` : "LINK users."} />
+      <PageHeader title="Users" description="LINK users." />
       <div className="mb-4 max-w-sm">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

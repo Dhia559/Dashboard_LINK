@@ -5,21 +5,16 @@ import { CalendarDays, Handshake, MapPin, Users } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/states";
-import { useFetch } from "@/lib/client";
-import type { ApiPlaceResponse, ApiUserResponse } from "@/lib/types";
+import { useAuth, useFetch } from "@/lib/client";
+import type { ApiPlaceResponse } from "@/lib/types";
 
 export function OverviewView() {
+  const { name } = useAuth();
   const stats = useFetch<{ users: number; places: number; events: number }>("/api/admin/stats");
-  const me = useFetch<ApiUserResponse>("/api/users/me");
-  const isAdmin = me.data?.role === "admin";
-  const places = useFetch<ApiPlaceResponse[]>(
-    me.loading ? null : isAdmin ? "/api/admin/places" : "/api/places",
-  );
-  const candidates = useFetch<{ uuid: string; count: number }[]>(
-    isAdmin ? "/api/admin/places/candidates" : null,
-  );
+  const places = useFetch<ApiPlaceResponse[]>("/api/admin/places");
+  const candidates = useFetch<{ uuid: string; count: number }[]>("/api/admin/places/candidates");
 
-  if (stats.loading || me.loading) return <PageSkeleton />;
+  if (stats.loading) return <PageSkeleton />;
 
   const cards = [
     { label: "Users", icon: Users, value: stats.data?.users ?? 0 },
@@ -29,7 +24,7 @@ export function OverviewView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview" description={me.data ? `Signed in as ${me.data.full_name}.` : "LINK admin overview."} />
+      <PageHeader title="Overview" description={`Signed in as ${name}.`} />
 
       {stats.error ? (
         <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{stats.error}</p>
@@ -52,9 +47,9 @@ export function OverviewView() {
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
             {places.data
-              ? `${places.data.length} places loaded from ${isAdmin ? "/api/admin/places" : "/api/places"}.`
+              ? `${places.data.length} places loaded from /api/admin/places.`
               : "Loading…"}
-            {isAdmin && candidates.data ? (
+            {candidates.data ? (
               <>
                 {" "}
                 {candidates.data.length} verification candidate(s).{" "}

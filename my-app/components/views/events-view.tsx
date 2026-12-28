@@ -6,10 +6,9 @@ import { DataTable, FilterSelect, type Column } from "@/components/shared/data-t
 import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/states";
 import { VisibilityBadge } from "@/components/shared/status-badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFetch, useFetchMany } from "@/lib/client";
+import { useFetch } from "@/lib/client";
 import { formatDateTime, relativeTime } from "@/lib/format";
-import type { ApiEventResponse, ApiPlaceResponse, ApiUserResponse, Event, Visibility } from "@/lib/types";
+import type { ApiEventResponse, ApiPlaceResponse, Event, Visibility } from "@/lib/types";
 
 type EventRow = Event & { placeName: string };
 
@@ -31,41 +30,31 @@ function toEvent(raw: ApiEventResponse, index: number, placeNames: Map<string, s
 }
 
 export function EventsView() {
-  const [placeUuid, setPlaceUuid] = useState("ALL");
   const [visibility, setVisibility] = useState("ALL");
   const [timing, setTiming] = useState("ALL");
   const [requests, setRequests] = useState("ALL");
 
-  const me = useFetch<ApiUserResponse>("/api/users/me");
-  const isAdmin = me.data?.role === "admin";
-  const placesFetch = useFetch<ApiPlaceResponse[]>(
-    me.loading ? null : isAdmin ? "/api/admin/places" : "/api/places",
-  );
-  const places = useMemo(() => {
+  const adminFetch = useFetch<ApiEventResponse[]>("/api/admin/events");
+  const placesFetch = useFetch<ApiPlaceResponse[]>("/api/admin/places");
+  const placeNames = useMemo(() => {
     const seen = new Set<string>();
-    return (placesFetch.data ?? []).filter((p) => {
-      if (seen.has(p.uuid)) return false;
+    const map = new Map<string, string>();
+    for (const p of placesFetch.data ?? []) {
+      if (seen.has(p.uuid)) continue;
       seen.add(p.uuid);
-      return true;
-    });
+      map.set(p.uuid, p.name);
+    }
+    return map;
   }, [placesFetch.data]);
-  const placeNames = useMemo(() => new Map(places.map((p) => [p.uuid, p.name])), [places]);
-  const allPaths = useMemo(() => places.map((p) => `/api/places/${p.uuid}/events/available`), [places]);
-  const allPlaces = isAdmin || placeUuid === "ALL";
-  const adminFetch = useFetch<ApiEventResponse[]>(isAdmin ? "/api/admin/events" : null);
-  const singleFetch = useFetch<ApiEventResponse[]>(isAdmin || allPlaces ? null : `/api/places/${placeUuid}/events/available`);
-  const allFetch = useFetchMany<ApiEventResponse>(isAdmin ? [] : allPlaces ? allPaths : []);
-  const eventsLoading = isAdmin ? adminFetch.loading : allPlaces ? allFetch.loading : singleFetch.loading;
-  const eventsError = isAdmin ? adminFetch.error : allPlaces ? allFetch.error : singleFetch.error;
 
   const [now, setNow] = useState<Date | null>(null);
   const mountRef = useCallback((node: HTMLDivElement | null) => {
     if (node) setNow(new Date());
   }, []);
+
   const rows = useMemo(() => {
-    const eventsData = isAdmin ? (adminFetch.data ?? []) : allPlaces ? allFetch.data : (singleFetch.data ?? []);
     const seen = new Set<string>();
-    const list = eventsData
+    const list = (adminFetch.data ?? [])
       .filter((raw) => {
         if (seen.has(raw.uuid)) return false;
         seen.add(raw.uuid);
@@ -79,14 +68,12 @@ export function EventsView() {
       if (now && timing === "PAST" && Date.parse(e.eventDate) >= now.getTime()) return false;
       return true;
     });
-  }, [isAdmin, allPlaces, adminFetch.data, allFetch.data, singleFetch.data, placeNames, visibility, timing, requests, now]);
+  }, [adminFetch.data, placeNames, visibility, timing, requests, now]);
 
-  if (eventsLoading || (!isAdmin && placesFetch.loading)) return <PageSkeleton />;
+  if (adminFetch.loading) return <PageSkeleton />;
 
   const columns: Column<EventRow>[] = [
-    ...(allPlaces
-      ? [{ id: "place", header: "Place", sort: (e: EventRow) => e.placeName, cell: (e: EventRow) => <span className="font-medium">{e.placeName}</span>, hideBelow: "md" as const }]
-      : []),
+    { id: "place", header: "Place", sort: (e) => e.placeName, cell: (e) => <span className="font-medium">{e.placeName}</span>, hideBelow: "md" },
     {
       id: "name",
       header: "Event",
@@ -116,49 +103,30 @@ export function EventsView() {
 
   return (
     <div ref={mountRef}>
-      <PageHeader
-        title="Events"
-        description={isAdmin ? "Admin view: every event in the database." : "Upcoming events visible to you across all places or a selected place (verified places, your places and your friends' places)."}
-      />
-      {(!isAdmin && placesFetch.error) || eventsError ? (
+      <PageHeader title="Events" description="Every event in the database." />
+      {adminFetch.error || placesFetch.error ? (
         <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          {eventsError || placesFetch.error}
+          {adminFetch.error || placesFetch.error}
         </p>
       ) : (
         <DataTable
           label="Events"
-          title={isAdmin ? "All events" : allPlaces ? "Available events (all places)" : "Available events"}
+          title="All events"
           icon={CalendarDays}
           rows={rows}
-          emptyTitle={isAdmin ? "No events in the database" : "No events visible for this account or place"}
+          emptyTitle="No events in the database"
           columns={columns}
           initialSort={{ id: "date", dir: "desc" }}
           search={{ placeholder: "Search by name or description", text: (e) => `${e.name} ${e.description}` }}
           filters={
             <>
-              {isAdmin ? null : (
-                <Select value={placeUuid} onValueChange={setPlaceUuid}>
-                  <SelectTrigger className="h-8 min-w-40" aria-label="Place">
-                    <SelectValue placeholder="Select place" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">All places</SelectItem>
-                    {places.map((p) => (
-                      <SelectItem key={p.uuid} value={p.uuid}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
               <FilterSelect label="Visibility" value={visibility} onChange={setVisibility} options={[{ value: "PUBLIC", label: "Public" }, { value: "PRIVATE", label: "Private" }]} />
               <FilterSelect label="When" value={timing} onChange={setTiming} options={[{ value: "UPCOMING", label: "Upcoming" }, { value: "PAST", label: "Past" }]} />
               <FilterSelect label="Requests" value={requests} onChange={setRequests} options={[{ value: "true", label: "Accepted" }, { value: "false", label: "Off" }]} />
             </>
           }
-          filtersActive={(!isAdmin && !allPlaces) || visibility !== "ALL" || timing !== "ALL" || requests !== "ALL"}
+          filtersActive={visibility !== "ALL" || timing !== "ALL" || requests !== "ALL"}
           onResetFilters={() => {
-            setPlaceUuid("ALL");
             setVisibility("ALL");
             setTiming("ALL");
             setRequests("ALL");

@@ -5,17 +5,35 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveAuth, useAuth } from "@/lib/client";
+import { clearAuth, saveAuth, useAuth } from "@/lib/client";
 import type { ApiAuthResponse, ApiErrorBody } from "@/lib/types";
 import { Header } from "./Header";
 import { LinkMark } from "./Logo";
 import { Sidebar } from "./Sidebar";
 
 function SignedOut() {
+  const { token, name } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  if (token) {
+    return (
+      <main className="flex min-h-svh items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-5 rounded-xl border bg-card p-6">
+          <LinkMark className="size-9" />
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Admin access required</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {name} is signed in with a user account. This dashboard is for admins only.
+            </p>
+          </div>
+          <Button className="w-full" onClick={clearAuth}>Sign out</Button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-svh items-center justify-center p-6">
@@ -36,6 +54,9 @@ function SignedOut() {
               throw new Error(body.message || body.error || `Sign in failed (${res.status})`);
             }
             const auth = (await res.json()) as ApiAuthResponse;
+            if (auth.user.role !== "admin") {
+              throw new Error("Admin access required for this dashboard.");
+            }
             saveAuth(auth, email);
             toast.success("Signed in");
           } catch (err) {
@@ -75,12 +96,12 @@ function SignedOut() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { token, ready } = useAuth();
+  const { isAdmin, ready } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
 
   return (
     <>
-      <div aria-hidden={ready && !token} className="flex min-h-svh gap-2 p-2">
+      <div aria-hidden={ready && !isAdmin} className="flex min-h-svh gap-2 p-2">
         <a
           href="#main"
           className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -95,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
-      {ready && !token && (
+      {ready && !isAdmin && (
         <div className="fixed inset-0 z-50 bg-background">
           <SignedOut />
         </div>

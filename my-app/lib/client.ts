@@ -1,100 +1,124 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ApiAuthResponse, ApiErrorBody, ApiUserResponse } from "./types";
 
 const TOKEN_KEY = "link:token";
 const NAME_KEY = "link:name";
 const EMAIL_KEY = "link:email";
 
-function tokenExpiry(token: string): number | null {
+export interface Auth {
+  token: string | null;
+  role: "admin" | "user" | null;
+  isAdmin: boolean;
+  name: string;
+  email: string;
+  version: number;
+  ready: boolean;
+}
+
+const EMPTY: Auth = { token: null, role: null, isAdmin: false, name: "LINK user", email: "", version: 0, ready: false };
+let current: Auth = EMPTY; // shared js object containing the current user's authentication information
+//Every component that subscribes to this authentication state can be notified when it changes
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return current;
+}
+
+function decodeClaims(token: string): { role: string | null; exp: number | null } {
   try {
     const payload = token.split(".")[1];
-    if (!payload) return null;
+    if (!payload) return { role: null, exp: null };
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-    const claims = JSON.parse(atob(padded)) as { exp?: unknown };
-    return typeof claims.exp === "number" ? claims.exp : null;
+    const claims = JSON.parse(atob(padded)) as { role?: unknown; exp?: unknown };
+    return {
+      role: typeof claims.role === "string" ? claims.role : null,
+      exp: typeof claims.exp === "number" ? claims.exp : null,
+    };
   } catch {
-    return null;
+    return { role: null, exp: null };
   }
 }
 
-export function isTokenExpired(token: string | null): boolean {
-  if (!token) return true;
-  const exp = tokenExpiry(token);
-  return exp === null || exp * 1000 <= Date.now();
-}
-
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
+function readAuth(): Auth {
+  if (typeof window === "undefined") return EMPTY;
   const token = localStorage.getItem(TOKEN_KEY);
-  if (isTokenExpired(token)) {
-    if (token) clearAuth();
-    return null;
+  if (!token) {
+    current = { ...EMPTY, version: current.version, ready: true };
+    return current;
   }
-  return token;
+  const { role, exp } = decodeClaims(token);
+  if (exp === null || exp * 1000 <= Date.now()) {
+    return clearAuth();
+  }
+  current = {
+    token,
+    role: role === "admin" || role === "user" ? role : null,
+    isAdmin: role === "admin",
+    name: localStorage.getItem(NAME_KEY) || "LINK user",
+    email: localStorage.getItem(EMAIL_KEY) || "",
+    version: current.version + 1,
+    ready: true,
+  };
+  return current;
 }
 
-export function getProfile() {
-  if (typeof window === "undefined") return { name: "LINK user", email: "" };
-  return { name: localStorage.getItem(NAME_KEY) || "LINK user", email: localStorage.getItem(EMAIL_KEY) || "" };
+if (typeof window !== "undefined") {
+  readAuth();
+  current = { ...current, ready: true };
+  window.addEventListener("storage", () => {
+    readAuth();
+    notify();
+  });
 }
 
 export function saveAuth(auth: ApiAuthResponse, email: string) {
   localStorage.setItem(TOKEN_KEY, auth.token);
   localStorage.setItem(NAME_KEY, auth.user.full_name);
   localStorage.setItem(EMAIL_KEY, email);
-  window.dispatchEvent(new Event("link:auth"));
+  readAuth();
+  notify();
 }
 
-export function clearAuth() {
+export function clearAuth(): Auth {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(NAME_KEY);
   localStorage.removeItem(EMAIL_KEY);
-  window.dispatchEvent(new Event("link:auth"));
+  current = { ...EMPTY, version: current.version + 1, ready: true };
+  notify();
+  return current;
+}
+
+export function getToken(): string | null {
+  return getSnapshot().token;
+}
+
+export function useAuth() {
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);  // this how the components are subscribed to any change hapened to the current variable got by getSnapshot
+}
+
+function useAuthVersion() {
+  return useSyncExternalStore(subscribe, () => current.version, () => 0);
 }
 
 export async function authFetch(path: string, init?: RequestInit): Promise<Response> {
   const token = getToken();
   const headers = new Headers(init?.headers);
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (token) headers.set("Authorization", `Bearer ${token}`); // This is how the frontend provides the token to the backend
   const res = await fetch(path, { ...init, headers });
   if (token && res.status === 401) clearAuth();
   return res;
-}
-
-export function useAuth() {
-  const [token, setToken] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const read = () => {
-      setToken(getToken());
-      setReady(true);
-    };
-    read();
-    window.addEventListener("link:auth", read);
-    window.addEventListener("storage", read);
-    return () => {
-      window.removeEventListener("link:auth", read);
-      window.removeEventListener("storage", read);
-    };
-  }, []);
-  return { token, ready };
-}
-
-function useAuthVersion() {
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const bump = () => setVersion((v) => v + 1);
-    window.addEventListener("link:auth", bump);
-    window.addEventListener("storage", bump);
-    return () => {
-      window.removeEventListener("link:auth", bump);
-      window.removeEventListener("storage", bump);
-    };
-  }, []);
-  return version;
 }
 
 export function useFetch<T>(path: string | null, nonce = 0) {
@@ -179,12 +203,9 @@ export function useFetchMany<T>(paths: string[], nonce = 0) {
 export const NAME_PREFIXES = "abcdefghijklmnopqrstuvwxyz0123456789".split("");
 
 export function useUserDirectory() {
-  const paths = useMemo(() => NAME_PREFIXES.map((p) => `/api/users?name=${p}`), []);
+  const paths = NAME_PREFIXES.map((p) => `/api/users?name=${p}`);
   const result = useFetchMany<ApiUserResponse>(paths);
-  const names = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of result.data) map.set(u.uuid, u.full_name);
-    return map;
-  }, [result.data]);
+  const names = new Map<string, string>();
+  for (const u of result.data) names.set(u.uuid, u.full_name);
   return { names, loading: result.loading, error: result.error };
 }

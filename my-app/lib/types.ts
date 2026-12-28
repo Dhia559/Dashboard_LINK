@@ -1,7 +1,5 @@
-// UI types kept for the old themed components, plus backend-aligned API types.
-
 export type Gender = "MALE" | "FEMALE" | "OTHER";
-export type AccountStatus = "ACTIVE" | "UNVERIFIED" | "SUSPENDED";
+export type Visibility = "PUBLIC" | "PRIVATE";
 
 export interface User {
   id: number;
@@ -12,19 +10,7 @@ export interface User {
   gender: Gender;
   profilePicture: string | null;
   createdAt: string;
-  status: AccountStatus;
-}
-
-export type FriendshipStatus = "ACCEPTED" | "PENDING" | "REFUSED" | "CANCELED";
-
-export interface Friendship {
-  id: number;
-  user1Id: number;
-  user2Id: number;
-  requesterId: number;
-  status: FriendshipStatus;
-  createdAt: string;
-  respondedAt: string | null;
+  status: "ACTIVE";
 }
 
 export interface Place {
@@ -39,8 +25,6 @@ export interface Place {
   verified: boolean;
 }
 
-export type Visibility = "PUBLIC" | "PRIVATE";
-
 export interface Event {
   id: number;
   name: string;
@@ -52,51 +36,6 @@ export interface Event {
   placeId: number | null;
   createdAt: string;
 }
-
-export type ResponseStatus = "PENDING" | "ACCEPTED" | "DECLINED";
-
-export interface Invitation {
-  id: number;
-  senderId: number;
-  receiverId: number;
-  eventId: number;
-  status: ResponseStatus;
-  createdAt: string;
-  respondedAt: string | null;
-}
-
-export interface EventRequest {
-  id: number;
-  userId: number;
-  eventId: number;
-  status: ResponseStatus;
-  requestedAt: string;
-  respondedAt: string | null;
-}
-
-export type ParticipationSource = "INVITATION" | "REQUEST" | "CREATOR" | "ADMIN";
-export type Attendance = "GOING" | "ATTENDED" | "NO_SHOW";
-
-export interface Participation {
-  id: number;
-  eventId: number;
-  userId: number;
-  source: ParticipationSource;
-  attendance: Attendance;
-  joinedAt: string;
-}
-
-export interface Database {
-  users: User[];
-  friendships: Friendship[];
-  places: Place[];
-  events: Event[];
-  invitations: Invitation[];
-  requests: EventRequest[];
-  participations: Participation[];
-}
-
-export type CollectionName = keyof Database;
 
 export type ApiGender = "male" | "female" | "other";
 export type ApiRole = "user" | "admin";
@@ -146,13 +85,6 @@ export interface ApiEventResponse {
   duration: number;
 }
 
-export interface ApiFriendRequestResponse {
-  uuid: string;
-  sender: ApiUserResponse;
-  sent_at: string;
-  status: ApiFriendshipStatus;
-}
-
 export interface ApiAdminFriendship {
   uuid: string;
   user_a: string;
@@ -170,16 +102,6 @@ export interface ApiEventRequestResponse {
   type: ApiRequestType;
   status: ApiEventRequestStatus;
   sent_at: string;
-}
-
-export interface ApiPendingRequestDTO {
-  event_request_id: string;
-  type: ApiRequestType;
-  sent_at: string;
-  event_id: string;
-  event_name: string;
-  user_id: string;
-  user_name: string;
 }
 
 export interface ApiParticipation {

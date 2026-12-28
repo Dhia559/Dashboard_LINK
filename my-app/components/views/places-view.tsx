@@ -13,7 +13,7 @@ import { RowActions } from "@/components/shared/row-actions";
 import { PageSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { useFetch } from "@/lib/client";
-import type { ApiPlaceResponse, ApiUserResponse, Place } from "@/lib/types";
+import type { ApiPlaceResponse, Place } from "@/lib/types";
 import { PlaceCandidates } from "./place-candidates";
 
 function toPlace(raw: ApiPlaceResponse, index: number): Place {
@@ -35,12 +35,7 @@ export function PlacesView() {
   const focus = params.get("focus") ? Number(params.get("focus")) : null;
   const [viewingId, setViewingId] = useState<number | null>(focus);
   const [nonce, setNonce] = useState(0);
-  const me = useFetch<ApiUserResponse>("/api/users/me");
-  const isAdmin = me.data?.role === "admin";
-  const { data, error, loading } = useFetch<ApiPlaceResponse[]>(
-    me.loading ? null : isAdmin ? "/api/admin/places" : "/api/places",
-    nonce,
-  );
+  const { data, error, loading } = useFetch<ApiPlaceResponse[]>("/api/admin/places", nonce);
 
   const rows = (data ?? [])
     .filter((p, i, all) => all.findIndex((x) => x.uuid === p.uuid) === i)
@@ -74,17 +69,13 @@ export function PlacesView() {
     <>
       <PageHeader
         title="Places"
-        description={
-          isAdmin
-            ? "Admin view: unverified place requests on top, all recorded places below."
-            : "Verified places plus your own and your friends' places."
-        }
+        description="Unverified place requests on top, all recorded places below."
       />
       {error ? (
         <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>
       ) : (
         <>
-          {isAdmin && <PlaceCandidates onVerified={() => setNonce((n) => n + 1)} />}
+          <PlaceCandidates onVerified={() => setNonce((n) => n + 1)} />
           <DataTable
             label="Places"
             title="All places"
