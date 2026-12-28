@@ -15,6 +15,7 @@ export interface RowAction {
   icon: LucideIcon;
   onSelect: () => void;
   destructive?: boolean;
+  disabled?: boolean;
 }
 
 /** "⋯" menu at the end of a table row. Destructive actions are grouped last. */
@@ -30,14 +31,14 @@ export function RowActions({ actions, label }: { actions: RowAction[]; label: st
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {normal.map(({ label: l, icon: Icon, onSelect }) => (
-          <DropdownMenuItem key={l} onSelect={onSelect}>
+        {normal.map(({ label: l, icon: Icon, onSelect, disabled }) => (
+          <DropdownMenuItem key={l} onSelect={onSelect} disabled={disabled}>
             <Icon /> {l}
           </DropdownMenuItem>
         ))}
         {destructive.length > 0 && normal.length > 0 && <DropdownMenuSeparator />}
-        {destructive.map(({ label: l, icon: Icon, onSelect }) => (
-          <DropdownMenuItem key={l} variant="destructive" onSelect={onSelect}>
+        {destructive.map(({ label: l, icon: Icon, onSelect, disabled }) => (
+          <DropdownMenuItem key={l} variant="destructive" onSelect={onSelect} disabled={disabled}>
             <Icon /> {l}
           </DropdownMenuItem>
         ))}

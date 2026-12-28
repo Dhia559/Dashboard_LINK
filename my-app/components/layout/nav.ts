@@ -3,7 +3,6 @@ import {
   Handshake,
   Inbox,
   LayoutGrid,
-  Mail,
   MapPin,
   Settings,
   Ticket,
@@ -11,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type PendingKey = "friendships" | "invitations" | "requests";
+export type PendingKey = "friendships" | "requests";
 
 export interface NavItem {
   href: string;
@@ -45,8 +44,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Engagement",
     items: [
-      { href: "/invitations", label: "Invitations", icon: Mail, pending: "invitations" },
-      { href: "/requests", label: "Requests", icon: Inbox, pending: "requests" },
+      { href: "/requests", label: "Event requests", icon: Inbox, pending: "requests" },
       { href: "/participations", label: "Participations", icon: Ticket },
     ],
   },

@@ -1,15 +1,29 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { PageSkeleton } from "@/components/shared/states";
-import { UserDetailView } from "@/components/views/user-detail-view";
 
-export const metadata: Metadata = { title: "User profile" };
+export const metadata: Metadata = { title: "User" };
 
-// The id is read on the client with useParams(), inside a Suspense boundary.
-export default function UserDetailPage() {
+async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <UserDetailView />
-    </Suspense>
+    <>
+      <p className="mt-2 text-sm text-muted-foreground">The backend has no `GET /api/users/{"{id}"}` route. Use Search on /users.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Requested id: {id}</p>
+    </>
+  );
+}
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="p-6">
+      <h1 className="text-2xl font-semibold">User</h1>
+      <Suspense fallback={<p className="mt-2 text-sm text-muted-foreground">Loading…</p>}>
+        <Detail params={params} />
+      </Suspense>
+      <Link href="/users" className="mt-4 inline-block text-sm underline">
+        Back to users
+      </Link>
+    </main>
   );
 }

@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { avatarTone, fullName, initials } from "@/lib/format";
+import { UserRound } from "lucide-react";
+import { fullName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { User } from "@/lib/types";
 
@@ -20,14 +24,16 @@ export function UserAvatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const base = cn("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white select-none", SIZES[size], className);
-  if (user?.profilePicture) {
+  const src = user?.profilePicture;
+  if (src && brokenSrc !== src) {
     // eslint-disable-next-line @next/next/no-img-element -- data URLs from uploads; next/image adds nothing here
-    return <img src={user.profilePicture} alt="" className={cn(base, "object-cover")} />;
+    return <img src={src} alt="" onError={() => setBrokenSrc(src)} className={cn(base, "object-cover")} />;
   }
   return (
-    <span aria-hidden="true" className={base} style={{ backgroundColor: user ? avatarTone(user.id) : "#9AA4AE" }}>
-      {initials(user)}
+    <span aria-hidden="true" className={cn(base, "bg-muted text-muted-foreground")}>
+      <UserRound className="size-[55%]" />
     </span>
   );
 }
