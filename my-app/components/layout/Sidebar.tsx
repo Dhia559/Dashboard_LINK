@@ -19,7 +19,7 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex h-9 items-center gap-3 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-        active ? "bg-muted text-foreground font-medium" : "text-foreground/75 hover:bg-accent/70 hover:text-foreground",
+        active ? "bg-orange-soft text-orange font-medium" : "text-foreground/75 hover:bg-accent/70 hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
     >

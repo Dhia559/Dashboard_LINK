@@ -17,7 +17,7 @@ export function Logo({ compact }: { compact?: boolean }) {
       href="/"
       className="flex items-center gap-2.5 rounded-md text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <LinkMark className="size-6 shrink-0" />
+      <LinkMark className="size-6 shrink-0 text-orange" />
       <span className={cn("text-[15px] font-semibold tracking-tight", compact && "sr-only")}>LINK</span>
     </Link>
   );

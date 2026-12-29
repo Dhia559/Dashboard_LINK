@@ -22,7 +22,7 @@ function SignedOut() {
     return (
       <main className="flex min-h-svh items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-5 rounded-xl border bg-card p-6">
-          <LinkMark className="size-9" />
+          <LinkMark className="size-9 text-orange" />
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Admin access required</h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ function SignedOut() {
           }
         }}
       >
-        <LinkMark className="size-9" />
+        <LinkMark className="size-9 text-orange" />
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Sign in to LINK Admin</h1>
           <p className="mt-1 text-sm text-muted-foreground">Use your LINK account.</p>
